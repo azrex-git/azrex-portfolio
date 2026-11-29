@@ -4,15 +4,36 @@ import '../styles/global.css';
 import '../styles/studio.css';
 import '../styles/screen-hero.css';
 const project = portfolio.projects[0];
+const pageTitle = "Akashjeet's Portfolio";
+const pageDescription = 'Explore my personal space at some corner in the internet. Take a look at my projects, achievements, stack, hobbies, lifestyle and a lot more!';
+const canonicalUrl = 'https://azrex.xyz/';
+const previewImage = new URL('/social-preview.jpg', canonicalUrl).href;
+const previewAlt = "Akashjeet's portfolio — a 3D desktop workspace with a silver laptop, coffee, notebook, phone and mouse.";
 ---
 <!doctype html>
 <html lang="en" class="experience-static">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Akashjeet Dutta — first-year student and developer. Exploring Python, accessibility, and the things worth building." />
+    <meta name="description" content={pageDescription} />
+    <link rel="canonical" href={canonicalUrl} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={pageTitle} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={pageDescription} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={previewImage} />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={previewAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={pageDescription} />
+    <meta name="twitter:image" content={previewImage} />
+    <meta name="twitter:image:alt" content={previewAlt} />
     <meta name="theme-color" content="#0b0d12" />
-    <title>Akashjeet Dutta — A space for things I build.</title>
+    <title>{pageTitle}</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <script is:inline>
       // Set the saved preference before paint. Storage is optional.
@@ -34,7 +55,7 @@ const project = portfolio.projects[0];
       </nav>
     </header>
     <main>
-      <section class="intro" id="top" aria-label="Enter my workspace" data-name={portfolio.name}>
+      <section class="intro" id="top" aria-label="Enter my workspace">
         <div class="intro-stage">
           <div class="stage-atmosphere" aria-hidden="true"></div>
           <div class="hero-copy">

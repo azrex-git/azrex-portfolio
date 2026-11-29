@@ -68,11 +68,12 @@ html:not(.experience-static):not([data-effects=off]) .intro-stage > .screen-cont
     margin-top: calc(5px + 13px * var(--screen-expand, 1));
   }
   .screen-content .hero-actions {
-    width: min(100%, calc(180px + 150px * var(--screen-expand, 1)));
+    width: min(100%, calc(140px + 190px * var(--screen-expand, 1)));
     gap: calc(4px + 6px * var(--screen-expand, 1));
     margin-top: calc(8px + 20px * var(--screen-expand, 1));
   }
   .screen-content .hero-action {
+    gap: calc(6px + 16px * var(--screen-expand, 1));
     font-size: calc(7px + 5px * var(--screen-expand, 1));
     min-height: calc(20px + 30px * var(--screen-expand, 1));
     padding: calc(4px + 9px * var(--screen-expand, 1)) calc(8px + 10px * var(--screen-expand, 1));

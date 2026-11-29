@@ -1,7 +1,6 @@
 /** Only confirmed information goes here. Add real links/assets when ready. */
 export const portfolio = {
   name: 'Akashjeet Dutta',
-  initials: 'ad',
   role: 'First-year student & developer',
   tagline: 'Building thoughtful software. Learning in public.',
   github: 'https://github.com/azrex-git',
@@ -22,9 +21,5 @@ export const portfolio = {
   ],
   certificates: [
     { id: 'cs50p', mark: 'Harvard CS50P', title: 'Introduction to Programming with Python', description: 'One course. A foundation to keep building on.', status: 'Course completed', file: '', verifyUrl: '' },
-  ],
-  milestones: [
-    { title: 'Harvard CS50P', subtitle: 'Introduction to Programming with Python', type: 'Course completed', note: 'Certificate to be attached' },
-    { title: 'CS50P final project', subtitle: 'From learning Python to building with it.', type: 'Project completed', note: 'Project walkthrough coming next' },
   ],
 };

@@ -11,7 +11,6 @@ import { screenLayout, type ScreenFrame } from './screen-projection';
 type SceneOptions = {
   onScreenFrame: (frame: ScreenFrame) => void;
   signal?: AbortSignal;
-  onReady?: () => void;
   onError?: (error: unknown) => void;
 };
 
@@ -271,7 +270,6 @@ export async function createLaptopScene(
     const screenRight = new THREE.Vector3(1, 0, 0).transformDirection(lid.matrixWorld);
     const screenPoints = Array.from({ length: 4 }, () => new THREE.Vector3());
     const projectedCorners = Array.from({ length: 4 }, () => ({ x: 0, y: 0 }));
-    let screenUnit = 1;
     const bounds = new THREE.Box3().setFromObject(laptop).union(new THREE.Box3().setFromObject(desk));
     scene.add(lamp.effects);
     // Three uses scene.environmentIntensity for implicit maps. Bind the map on
@@ -496,7 +494,7 @@ export async function createLaptopScene(
       // A slightly tighter establishing shot gives the phone screen more space.
       if (width <= 600 && height > width) startDistance *= .85;
       // Match the projected HTML viewport exactly at the end of the camera move.
-      screenUnit = Math.min(displayWidth / width, displayHeight / height) * .985;
+      const screenUnit = Math.min(displayWidth / width, displayHeight / height) * .985;
       endDistance = height * screenUnit / (2 * tanV);
       invalidate();
     };
@@ -522,7 +520,6 @@ export async function createLaptopScene(
     renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, camera);
     publishScreen();
-    options.onReady?.();
 
     return {
       setProgress(value) {

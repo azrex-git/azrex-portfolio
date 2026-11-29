@@ -162,7 +162,43 @@ async function start() {
     window.addEventListener('pointerout', pointerOut);
     window.addEventListener('blur', leave);
     document.addEventListener('visibilitychange', visibility);
+    // Give the explicit entry action a deliberate dolly, without slowing wheel
+    // or touch scrolling. User input immediately takes control back.
+    const stepInside = document.querySelector<HTMLAnchorElement>('.hero-link')!;
+    let entryTween: ReturnType<typeof gsap.to> | undefined;
+    const cancelEntry = () => { entryTween?.kill(); entryTween = undefined; };
+    const enter = (event: MouseEvent) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !isEnabled()) return;
+      event.preventDefault();
+      if (entryTween) return;
+      const position = { y: window.scrollY };
+      entryTween = gsap.to(position, {
+        y: tween.scrollTrigger!.end, duration: 2.4, ease: 'power1.inOut',
+        onUpdate: () => window.scrollTo({ top: position.y, behavior: 'instant' }),
+        onComplete: () => {
+          entryTween = undefined;
+          if (location.hash !== '#hero') history.pushState(null, '', '#hero');
+        },
+      });
+    };
+    const cancelForLink = (event: MouseEvent) => {
+      const control = event.target instanceof Element ? event.target.closest('a, button') : null;
+      if (control && control !== stepInside) cancelEntry();
+    };
+    stepInside.addEventListener('click', enter);
+    window.addEventListener('wheel', cancelEntry, { passive: true });
+    window.addEventListener('touchstart', cancelEntry, { passive: true });
+    window.addEventListener('keydown', cancelEntry);
+    window.addEventListener('resize', cancelEntry);
+    document.addEventListener('click', cancelForLink);
     cleanupAnimation = () => {
+      cancelEntry();
+      stepInside.removeEventListener('click', enter);
+      window.removeEventListener('wheel', cancelEntry);
+      window.removeEventListener('touchstart', cancelEntry);
+      window.removeEventListener('keydown', cancelEntry);
+      window.removeEventListener('resize', cancelEntry);
+      document.removeEventListener('click', cancelForLink);
       desktopHover.removeEventListener('change', leave);
       cancelAnimationFrame(revealFrame); observer.disconnect();
       tween.scrollTrigger?.kill(); tween.kill();
