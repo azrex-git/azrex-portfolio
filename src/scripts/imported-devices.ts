@@ -1,3 +1,6 @@
+import macbookUrl from '../assets/macbook-pro.glb?url';
+import iphoneUrl from '../assets/iphone-17-pro-max.glb?url';
+import mouseUrl from '../assets/mx-master-3-scan.stl?url';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
@@ -45,7 +48,7 @@ export async function loadDevice(url: string, resources: AssetResources, signal?
 }
 
 export async function createImportedMacBook(resources: AssetResources, signal?: AbortSignal) {
-  const laptop = await loadDevice('/models/macbook-pro.glb', resources, signal);
+  const laptop = await loadDevice(macbookUrl, resources, signal);
   laptop.name = 'MacBook Pro — Jack Baeten (CC BY 4.0), silver finish';
   laptop.scale.setScalar(4.18 / 35.483);
   laptop.updateMatrixWorld(true);
@@ -92,7 +95,7 @@ export async function createImportedMacBook(resources: AssetResources, signal?: 
 }
 
 export async function createIPhone(resources: AssetResources, signal?: AbortSignal) {
-  const model = await loadDevice('/models/iphone-17-pro-max.glb', resources, signal);
+  const model = await loadDevice(iphoneUrl, resources, signal);
   const orientation = new THREE.Group();
   // The author's phone is upright with the screen facing -X. Place it face up.
   orientation.quaternion.setFromRotationMatrix(new THREE.Matrix4().set(
@@ -182,7 +185,7 @@ function makePhoneScreen(resources: AssetResources) {
 
 export async function createMXMaster(resources: AssetResources, signal?: AbortSignal) {
   // Clean object-only scan: the previous photogrammetry asset included its table.
-  const response = await fetch('/models/mx-master-3-scan.stl', { signal });
+  const response = await fetch(mouseUrl, { signal });
   if (!response.ok) throw new Error('Could not load the MX Master 3 scan.');
   const buffer = await response.arrayBuffer();
   signal?.throwIfAborted();

@@ -1,0 +1,6 @@
+# Vite fingerprints these assets: a content change creates a new URL.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Unversioned documents, previews and attribution files keep Cloudflare's
+# default revalidation policy so updates are visible immediately.

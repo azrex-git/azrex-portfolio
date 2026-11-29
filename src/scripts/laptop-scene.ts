@@ -1,3 +1,4 @@
+import studioUrl from '../assets/studio_small_08_1k.hdr?url';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -125,7 +126,7 @@ export async function createLaptopScene(
     try {
       const signals = [AbortSignal.timeout(4500)];
       if (options.signal) signals.push(options.signal);
-      const response = await fetch('/environments/studio_small_08_1k.hdr', { signal: AbortSignal.any(signals) });
+      const response = await fetch(studioUrl, { signal: AbortSignal.any(signals) });
       if (!response.ok) throw new Error('Studio environment could not be loaded.');
       const buffer = await response.arrayBuffer();
       options.signal?.throwIfAborted();
@@ -548,7 +549,7 @@ export async function createLaptopScene(
       clearPointer,
       resize,
       setActive(value) {
-        if (disposed || contextLost) return;
+        if (disposed || contextLost || active === value) return;
         active = value;
         diagnostics?.pause();
         if (!value) clearPointer();

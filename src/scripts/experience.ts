@@ -142,8 +142,15 @@ async function start() {
     const revealFrame = requestAnimationFrame(() => {
       if (current === generation) root.classList.add('scene-ready');
     });
-    const observer = new IntersectionObserver(([entry]) => scene?.setActive(entry.isIntersecting && !document.hidden));
-    observer.observe(intro);
+    // Observe the actual sticky viewport, not its much taller scroll track.
+    const visibility = () => {
+      const rect = container.getBoundingClientRect();
+      scene?.setActive(!document.hidden && rect.bottom > 0 && rect.top < window.innerHeight
+        && rect.right > 0 && rect.left < window.innerWidth);
+    };
+    const observer = new IntersectionObserver(visibility);
+    observer.observe(container);
+    visibility();
     const desktopHover = matchMedia('(min-width: 768px) and (hover: hover) and (pointer: fine)');
     const pointer = (event: PointerEvent) => {
       if (!desktopHover.matches || event.pointerType !== 'mouse' || (event.target instanceof Element && event.target.closest('a, button, dialog'))) {
@@ -157,7 +164,6 @@ async function start() {
     const leave = () => scene?.clearPointer();
     desktopHover.addEventListener('change', leave);
     const pointerOut = (event: PointerEvent) => { if (!event.relatedTarget) leave(); };
-    const visibility = () => scene?.setActive(!document.hidden && intro.getBoundingClientRect().bottom > 0);
     window.addEventListener('pointermove', pointer, { passive: true });
     window.addEventListener('pointerout', pointerOut);
     window.addEventListener('blur', leave);
