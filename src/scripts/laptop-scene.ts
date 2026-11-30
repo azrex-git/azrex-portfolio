@@ -1,3 +1,4 @@
+import { gsap } from 'gsap';
 import studioUrl from '../assets/studio_small_08_1k.hdr?url';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -39,7 +40,7 @@ export async function createLaptopScene(
   let disposeLamp: (() => void) | undefined;
   let resizeObserver: ResizeObserver | undefined;
   let diagnostics: ReturnType<typeof createSceneDiagnostics>;
-  let frame = 0;
+  let frame: (() => void) | undefined;
   let disposed = false;
   let active = true;
   let contextLost = false;
@@ -76,15 +77,15 @@ export async function createLaptopScene(
     event.preventDefault();
     contextLost = true;
     active = false;
-    if (frame) cancelAnimationFrame(frame);
-    frame = 0;
+    if (frame) gsap.ticker.remove(frame);
+    frame = undefined;
     notifyError(new Error('The 3D context was interrupted. The HTML portfolio remains available.'));
   };
   const dispose = () => {
     if (disposed) return;
     disposed = true;
     options.signal?.removeEventListener('abort', dispose);
-    if (frame) cancelAnimationFrame(frame);
+    if (frame) gsap.ticker.remove(frame);
     resizeObserver?.disconnect();
     diagnostics?.dispose();
     renderer?.domElement.removeEventListener('webglcontextlost', loseContext);
@@ -320,7 +321,15 @@ export async function createLaptopScene(
       // Keep the physical desk present; it simply leaves the camera's view.
       camera.updateMatrixWorld(true);
     };
+    let lastScreenProgress = -1, lastScreenX = NaN, lastScreenY = NaN;
+    let lastScreenWidth = 0, lastScreenHeight = 0;
     const publishScreen = () => {
+      // Prop animation does not change the screen projection. Avoid repeated
+      // matrix solving and DOM style writes once the camera has settled.
+      if (lastScreenProgress === progress && lastScreenX === pointerX && lastScreenY === pointerY
+        && lastScreenWidth === width && lastScreenHeight === height) return;
+      lastScreenProgress = progress; lastScreenX = pointerX; lastScreenY = pointerY;
+      lastScreenWidth = width; lastScreenHeight = height;
       // Start with a landscape layout on phones, then expand the same HTML
       // surface into the portrait hero. The physical display height stays fixed.
       const layout = screenLayout(width, height, displayWidth / displayHeight, progress);
@@ -402,8 +411,8 @@ export async function createLaptopScene(
       }
       return moving;
     };
+    let lastDrawProgress = progress;
     const draw = () => {
-      frame = 0;
       if (disposed || !active || contextLost) return;
       try {
         const started = performance.now();
@@ -422,15 +431,26 @@ export async function createLaptopScene(
         if (propsMoving) propsMoving = animateProps(performance.now());
         renderer!.render(scene, camera);
         publishScreen();
-        diagnostics?.record(started, performance.now() - started, propsMoving || cameraMoving);
-        if (propsMoving || cameraMoving) invalidate();
+        diagnostics?.record(started, performance.now() - started, propsMoving || cameraMoving || progress !== lastDrawProgress);
+        lastDrawProgress = progress;
+        if (!propsMoving && !cameraMoving) {
+          gsap.ticker.remove(draw);
+          frame = undefined;
+        }
       } catch (error) {
         active = false;
+        gsap.ticker.remove(draw);
+        frame = undefined;
         notifyError(error);
       }
     };
     const invalidate = () => {
-      if (!frame && active && !disposed && !contextLost) frame = requestAnimationFrame(draw);
+      if (!frame && active && !disposed && !contextLost) {
+        frame = draw;
+        // Run after GSAP updates scroll progress, using the same display tick.
+        // Pointer movement and scrolling now share one render, with no extra RAF.
+        gsap.ticker.add(draw);
+      }
     };
     const setHoveredProp = (value: PropId | null) => {
       if (value === hoveredProp) return;
@@ -471,17 +491,22 @@ export async function createLaptopScene(
     };
     const resize = () => {
       if (disposed) return;
-      width = Math.max(1, container.clientWidth);
-      height = Math.max(1, container.clientHeight);
+      // A paused scene may be display:none. Retain its GPU buffers until the
+      // real viewport returns instead of reallocating a 1px canvas on each toggle.
+      if (!container.clientWidth || !container.clientHeight) return;
+      const sizeChanged = width !== container.clientWidth || height !== container.clientHeight;
+      width = container.clientWidth;
+      height = container.clientHeight;
       camera.aspect = width / height;
       // Preserve Retina detail on phones and computers alike. A total pixel
       // budget bounds large displays without penalizing small, dense screens.
       // Resize only: resolution must not jump during a scroll or hover gesture.
       const pixelRatio = Math.min(window.devicePixelRatio || 1, 3,
         Math.sqrt(8_000_000 / (width * height)));
-      renderer!.setPixelRatio(pixelRatio);
-      renderer!.setSize(width, height, false);
+      if (renderer!.getPixelRatio() !== pixelRatio) renderer!.setPixelRatio(pixelRatio);
+      if (sizeChanged) renderer!.setSize(width, height, false);
       projectedProgress = -1;
+      lastScreenWidth = 0; // Re-publish after mode switches restore the HTML surface.
       const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
       const tanH = tanV * camera.aspect;
       startDistance = 0;
@@ -511,8 +536,8 @@ export async function createLaptopScene(
     resizeObserver.observe(container);
     resize();
     // Readiness means an actual frame exists; parent can then start its reveal.
-    if (frame) cancelAnimationFrame(frame);
-    frame = 0;
+    if (frame) gsap.ticker.remove(frame);
+    frame = undefined;
     updateCamera();
     await renderer.compileAsync(scene, camera);
     options.signal?.throwIfAborted();
@@ -529,11 +554,9 @@ export async function createLaptopScene(
         if (Math.abs(next - progress) < 0.00001) return;
         progress = next;
         if (progress >= .25) setHoveredProp(null);
-        // GSAP already calls this on its animation frame. Rendering now avoids
-        // a second requestAnimationFrame and the resulting one-frame camera lag.
-        if (frame) cancelAnimationFrame(frame);
-        frame = 0;
-        draw();
+        // Queue the latest pose for the shared ticker after timeline updates.
+        // Never render separately from the hover animation in the same tick.
+        invalidate();
       },
       setPointer(x, y) {
         if (disposed || !active || progress >= .9 || !Number.isFinite(x) || !Number.isFinite(y)) return;
@@ -556,7 +579,7 @@ export async function createLaptopScene(
         lastCameraFrame = 0;
         lastMotionFrame = performance.now();
         if (value) invalidate();
-        else if (frame) { cancelAnimationFrame(frame); frame = 0; }
+        else if (frame) { gsap.ticker.remove(frame); frame = undefined; }
       },
       dispose,
     };

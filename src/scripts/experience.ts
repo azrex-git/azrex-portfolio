@@ -28,11 +28,12 @@ let failed = false;
 let wanted = root.dataset.effects !== 'off';
 
 function isEnabled() { return !disposed && wanted && !reducedMotion.matches && !failed; }
-function reset() {
+function reset(disposeScene = true) {
   generation++;
   pendingScene?.abort(); pendingScene = undefined;
   cleanupAnimation?.(); cleanupAnimation = undefined;
-  scene?.dispose(); scene = undefined;
+  scene?.setActive(false);
+  if (disposeScene) { scene?.dispose(); scene = undefined; }
   root.classList.remove('scene-ready', 'screen-projected');
   root.style.removeProperty('--screen-height');
   hero.append(heroSurface);
@@ -95,7 +96,7 @@ function syncPresentation() {
 }
 async function start() {
   if (disposed) return;
-  reset(); updateToggle(); note.hidden = true;
+  reset(false); updateToggle(); note.hidden = true;
   if (!isEnabled()) return;
   screenHost.append(heroSurface);
   heroSurface.inert = true;
@@ -117,12 +118,12 @@ async function start() {
     ]), cancelled]);
     if (current !== generation || !isEnabled()) return;
     gsap.registerPlugin(ScrollTrigger);
-    const loading = createLaptopScene(container, {
+    const loading = scene ? Promise.resolve(scene) : createLaptopScene(container, {
       onScreenFrame: frame => {
-        if (current === generation && isEnabled()) projectHero(frame);
+        if (!controller.signal.aborted && !disposed && isEnabled()) projectHero(frame);
       },
       signal: controller.signal,
-      onError: (error) => { if (current === generation) fallback(error); },
+      onError: (error) => { if (!controller.signal.aborted && !disposed) fallback(error); },
     }).then(created => {
       // Decoding/compilation may finish after cancellation; never retain that scene.
       if (controller.signal.aborted || current !== generation || !isEnabled()) created.dispose();
@@ -132,6 +133,10 @@ async function start() {
     if (current !== generation || !isEnabled()) { created.dispose(); return; }
     pendingScene = undefined;
     scene = created;
+    // Keep decoded meshes, textures and compiled shaders across mode switches.
+    // Reproject after restoring the layout before making the canvas visible.
+    scene.resize();
+    scene.setActive(true);
     const state = { progress: 0 };
     const render = () => { if (current === generation) presentProgress(state.progress); };
     const tween = gsap.to(state, {
@@ -185,8 +190,14 @@ async function start() {
       if (entryTween) return;
       const position = { y: window.scrollY };
       entryTween = gsap.to(position, {
-        y: tween.scrollTrigger!.end, duration: 2.4, ease: 'power1.inOut',
-        onUpdate: () => window.scrollTo({ top: position.y, behavior: 'instant' }),
+        y: tween.scrollTrigger!.end, duration: 2.8, ease: 'power1.inOut',
+        onUpdate: () => {
+          window.scrollTo({ top: position.y, behavior: 'instant' });
+          // The entry tween provides its own easing; finish the scroll scrub
+          // each tick so the camera arrives with the 2.8-second button action.
+          tween.scrollTrigger?.update();
+          tween.scrollTrigger?.getTween()?.progress(1);
+        },
         onComplete: () => {
           entryTween = undefined;
           if (location.hash !== '#hero') history.pushState(null, '', '#hero');
@@ -276,7 +287,7 @@ document.querySelectorAll<HTMLElement>('[data-tilt]').forEach(card => {
   }, listenerOptions);
   card.addEventListener('pointerleave', () => { card.style.transform = ''; }, listenerOptions);
 });
-window.addEventListener('pagehide', reset, listenerOptions);
+window.addEventListener('pagehide', () => reset(), listenerOptions);
 window.addEventListener('pageshow', (event) => { if (event.persisted) void start(); }, listenerOptions);
 
 return () => {
