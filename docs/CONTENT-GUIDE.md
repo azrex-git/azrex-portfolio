@@ -10,13 +10,13 @@ Put your real certificate PDF in `public/certificates/`, then set `file` to `/ce
 
 ## Projects
 
-BlindSpot's confirmed description and tags are in `projects[0]`. Its illustration is original concept art, not a product screenshot. Update the description and dialog copy as the case study takes shape. The featured layout currently renders the first project; additional full project cards require extending `src/pages/index.astro` and its dialog handling. The CS50P final project has a separate preview row until its title, details, and URL are supplied.
+BlindSpot's confirmed description and tags are in `projects[0]`. Its illustration is original concept art, not a product screenshot. Update the description and dialog copy as the case study takes shape. The featured layout currently renders the first project; additional full project cards require extending `src/App.tsx` and its dialog handling. The CS50P final project has a separate preview row until its title, details, and URL are supplied.
 
 Before adding a case study, collect the real problem, your contribution, stack actually used, screenshots, source URL, and demo URL. Do not add invented outcome metrics.
 
 ## Identity and toolkit
 
-The shared data file holds your name, tagline, introduction, and `tools` list. The current hero's name styling and short about paragraph are also in `src/pages/index.astro`; update those if you change identity copy. Scene text reads the name from the data file. Tool symbols are decorative; extend their list in the page when adding tools.
+The shared data file holds your name, tagline, introduction, and `tools` list. The current hero's name styling and short about paragraph are also in `src/App.tsx`; update those if you change identity copy. Scene text reads the name from the data file. Tool symbols are decorative; extend their list in the page when adding tools.
 
 ## Scene and effects
 

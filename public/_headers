@@ -1,5 +1,5 @@
 # Vite fingerprints these assets: a content change creates a new URL.
-/_astro/*
+/assets/*
   Cache-Control: public, max-age=31536000, immutable
 
 # Unversioned documents, previews and attribution files keep Cloudflare's

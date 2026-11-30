@@ -1,6 +1,6 @@
 # Cloudflare hosting
 
-This Astro site builds to static files. Cloudflare hosts the uploaded files independently of your computer. No localhost server or paid Worker plan is required for static asset serving.
+This React + Vite site builds to static files. Cloudflare hosts the uploaded files independently of your computer. No localhost server or paid Worker plan is required for static asset serving.
 
 Run commands from `outputs/portfolio-prototype`, the folder containing `package.json` and `wrangler.jsonc`.
 
@@ -21,7 +21,7 @@ Run `npm run build` followed by `npx --yes wrangler@4.168.0 deploy` from the sam
 
 ## Validation on 25 November 2026
 
-- Astro production build passed.
+- Static production build passed.
 - Wrangler deployment dry run passed.
 - Largest built asset is approximately 4 MiB, below the 25 MiB per-file limit.
 - Temporary scene QA page is absent from the build.

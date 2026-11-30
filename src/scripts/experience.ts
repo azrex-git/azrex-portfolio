@@ -1,6 +1,11 @@
 import type { LaptopScene } from './laptop-scene';
 import { screenMatrix, type ScreenFrame } from './screen-projection';
 
+/** One React mount owns one controller; disposal also cancels async scene startup. */
+export function mountExperience(): () => void {
+const lifetime = new AbortController();
+const listenerOptions = { signal: lifetime.signal };
+let disposed = false;
 const root = document.documentElement;
 const intro = document.querySelector<HTMLElement>('.intro')!;
 const container = document.querySelector<HTMLElement>('#laptop-scene')!;
@@ -22,7 +27,7 @@ let generation = 0;
 let failed = false;
 let wanted = root.dataset.effects !== 'off';
 
-function isEnabled() { return wanted && !reducedMotion.matches && !failed; }
+function isEnabled() { return !disposed && wanted && !reducedMotion.matches && !failed; }
 function reset() {
   generation++;
   pendingScene?.abort(); pendingScene = undefined;
@@ -89,6 +94,7 @@ function syncPresentation() {
   presentProgress(Math.max(0, Math.min(1, -rect.top / Math.max(1, intro.offsetHeight - container.clientHeight))));
 }
 async function start() {
+  if (disposed) return;
   reset(); updateToggle(); note.hidden = true;
   if (!isEnabled()) return;
   screenHost.append(heroSurface);
@@ -241,21 +247,21 @@ toggle.addEventListener('click', async () => {
     await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
   } finally {
     switching = false;
-    updateToggle();
+    if (!disposed) updateToggle();
   }
-});
-reducedMotion.addEventListener('change', () => { void start(); });
+}, listenerOptions);
+reducedMotion.addEventListener('change', () => { void start(); }, listenerOptions);
 void start();
 
 // One honest project preview, with native focus management and Escape support.
 const dialog = document.querySelector<HTMLDialogElement>('#project-dialog')!;
-document.querySelector('[data-project-open]')!.addEventListener('click', () => dialog.showModal());
-document.querySelector('#dialog-close')!.addEventListener('click', () => dialog.close());
+document.querySelector('[data-project-open]')!.addEventListener('click', () => dialog.showModal(), listenerOptions);
+document.querySelector('#dialog-close')!.addEventListener('click', () => dialog.close(), listenerOptions);
 dialog.addEventListener('click', (event) => {
   if (event.target !== dialog) return;
   const rect = dialog.getBoundingClientRect();
   if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
-});
+}, listenerOptions);
 
 // Gentle glass-card tilt is decorative and disabled for touch/reduced motion.
 document.querySelectorAll<HTMLElement>('[data-tilt]').forEach(card => {
@@ -267,8 +273,20 @@ document.querySelectorAll<HTMLElement>('[data-tilt]').forEach(card => {
     card.style.transform = `perspective(1000px) rotateX(${-y * 7}deg) rotateY(${x * 7}deg)`;
     card.style.setProperty('--shine-x', `${(x + .5) * 100}%`);
     card.style.setProperty('--shine-y', `${(y + .5) * 100}%`);
-  });
-  card.addEventListener('pointerleave', () => { card.style.transform = ''; });
+  }, listenerOptions);
+  card.addEventListener('pointerleave', () => { card.style.transform = ''; }, listenerOptions);
 });
-window.addEventListener('pagehide', reset);
-window.addEventListener('pageshow', (event) => { if (event.persisted) void start(); });
+window.addEventListener('pagehide', reset, listenerOptions);
+window.addEventListener('pageshow', (event) => { if (event.persisted) void start(); }, listenerOptions);
+
+return () => {
+  if (disposed) return;
+  disposed = true;
+  lifetime.abort();
+  reset();
+  screenHost.remove();
+  dialog.close();
+  root.classList.add('experience-static');
+  toggle.hidden = true;
+};
+}

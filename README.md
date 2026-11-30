@@ -1,69 +1,35 @@
-# Akashjeet Dutta — portfolio prototype
+# Akashjeet Dutta — portfolio
 
-A local portfolio prototype for a first-year developer, built around an original procedural 3D laptop opening into a readable HTML portfolio. The visual direction combines dark glass surfaces, careful typography, and a focused transition into the work.
+A React + TypeScript portfolio with a Three.js desk scene, a continuous laptop-to-hero transition, and GSAP motion. Production HTML is pre-rendered at build time and hydrated in the browser. Cloudflare serves the static `dist/` directory; no application server is required.
 
-The confirmed content is Akashjeet's name, first-year status, Python/PostgreSQL/Supabase toolkit, CS50P certificate and final project, and BlindSpot: a persona-based UX accessibility testing AI engine using the Agent Skills Standard. Project links, certificate evidence, screenshots, dates, and further case-study details still need to be supplied.
+## Develop
 
-## Run locally
-
-Open a terminal in this `portfolio-prototype` folder with Node.js >=22.23.4 and npm >=9.6.5 available, then install the dependencies:
+Use Node.js 22.12 or newer and the committed npm lockfile.
 
 ```sh
-npm install
+npm ci
+npm run dev
 ```
 
-Start the development server:
+Open http://127.0.0.1:4321. Stop the server with Ctrl+C.
 
 ```sh
-ASTRO_TELEMETRY_DISABLED=1 npm run dev
+npm run check
+npm run build
+npm run preview
 ```
 
-Open the local URL printed by Astro. Astro 7 may start a background development server; stop it with `ASTRO_TELEMETRY_DISABLED=1 npx astro dev stop`. The environment variable disables optional Astro telemetry and avoids writing preferences outside the project during sandboxed development.
+The production preview uses http://127.0.0.1:4322. Building does not publish.
 
-Check the Astro and TypeScript sources:
+## Maintain
 
-```sh
-ASTRO_TELEMETRY_DISABLED=1 npm run check
-```
+- Edit content in `src/data/portfolio.ts` and page markup in `src/App.tsx`.
+- Edit search/social metadata in `index.html`; the preview image is `public/social-preview.jpg`.
+- CSS remains in `src/styles/`. The existing Three.js and GSAP modules remain in `src/scripts/`.
+- `mountExperience()` initializes after React mounts and returns a full cleanup function. It owns animated styles and temporarily projects the same hero DOM surface into the desk, restoring its original parent before unmount. Keep animation state in the controller, not per-frame React updates.
+- Vite fingerprints imported models and environment assets under `dist/assets/`; `_headers` caches these immutable URLs. HTML and unversioned public files revalidate normally.
+- `scripts/prerender.mjs` renders the same React app into the built HTML so content and metadata are available before JavaScript runs.
 
-Create the production build:
+Keep existing DOM nesting, IDs and classes when changing components: the animation controller and CSS depend on them. Retain native dialog focus/Escape behavior, reduced-motion fallback, desktop-only prop hovering and cancellation during rapid mode changes.
 
-```sh
-ASTRO_TELEMETRY_DISABLED=1 npm run build
-```
-
-The build output is written to `dist/`. Building does not publish the website. This prototype has not been deployed.
-
-## Update the portfolio
-
-`src/data/portfolio.ts` is the central place for portfolio copy and content configuration. Start there when adding accurate project information, links, accomplishments, or toolkit entries. See `docs/CONTENT-GUIDE.md` for the content workflow and `docs/DEPENDENCIES.md` for the dependency and license record.
-
-Use real artifacts when they are ready. The procedural laptop is an original presentation element; it is not evidence of BlindSpot's interface or the CS50P project's features. Keep unavailable links absent rather than adding guessed URLs.
-
-## Implementation approach
-
-The realistic desk update uses original product-referenced MacBook Pro, iPhone and MX Master recreations, plus a local CC0 studio environment. See [the scene asset record](docs/SCENE-ASSETS.md) for references, credits and the files to edit.
-
-- Astro provides the HTML structure and build pipeline.
-- TypeScript keeps the content and animation code explicit.
-- Three.js constructs the laptop from procedural geometry.
-- GSAP coordinates the visual transition from the laptop into the DOM layout.
-- Core portfolio information belongs in semantic HTML so it remains available when effects are reduced or unavailable.
-
-The reduced-motion and no-effects paths are part of the implementation requirements. They should provide direct access to the portfolio without requiring a 3D sequence. Keyboard access, responsive layout, and readable contrast matter throughout the visual experience.
-
-## Review before sharing
-
-Run the check and build commands, then inspect desktop and narrow mobile layouts, keyboard navigation, the reduced-motion path, and the fallback when 3D effects cannot run. Confirm every enabled link has a real destination and every project claim has supporting evidence.
-
-These are review instructions, not a claim that those checks have passed. Record actual validation results and any remaining limitations below when review is complete.
-
-## Current section order
-
-1. A procedural developer desk with laptop, mug, notebook, phone, mouse, and lamp.
-2. Camera zoom and screen handoff, followed by the HTML name/hero section.
-3. Glass certificate cards, generated from the `certificates` array.
-4. BlindSpot and the CS50P final-project preview.
-5. Python, PostgreSQL, Supabase, and a short about section.
-
-See `docs/QA.md` for actual checks and limits. This remains an early visual prototype; the screen-to-hero transition can be refined further once you review the direction.
+Asset licenses and attribution remain in `docs/SCENE-ASSETS.md` and `public/models/`. See `docs/CLOUDFLARE.md` for publishing and `docs/CONTENT-GUIDE.md` for adding content.
